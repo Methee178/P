@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>สินค้าทั้งหมด</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Prompt', sans-serif;
+      background: linear-gradient(135deg, #cfd9df 0%, #e2ebf0 100%);
+      margin: 0;
+      padding: 20px;
+      color: #333;
+    }
+
+    h1 {
+      text-align: center;
+      color: #444;
+      margin-bottom: 20px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      text-align: center;
+    }
+
+    button {
+      background-color: #4a6fa5;
+      color: white;
+      font-size: 16px;
+      padding: 10px 25px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s ease;
+      margin-bottom: 30px;
+    }
+
+    button:hover {
+      background-color: #2e4e7e;
+    }
+
+    .product-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+      margin-bottom: 40px;
+    }
+
+    .product-card {
+      background: #f9f9f9;
+      border-radius: 12px;
+      padding: 20px;
+      width: 280px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+      text-align: left;
+      transition: transform 0.2s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-5px);
+    }
+
+    .product-card img {
+      width: 100%;
+      height: 200px;
+      object-fit: contain;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+
+    .product-card strong {
+      display: block;
+      font-size: 16px;
+      margin-bottom: 8px;
+      color: #222;
+    }
+
+    .product-card span {
+      color: #4a6fa5;
+      font-weight: bold;
+    }
+
+    canvas {
+      display: block;
+      margin: 0 auto;
+      max-width: 600px;
+      max-height: 400px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📦 รายการสินค้า</h1>
+    <button id="loadBtn">ดึงข้อมูล</button>
+    <div id="product-list" class="product-list"></div>
+    <canvas id="chartCanvas" width="600" height="400"></canvas>
+  </div>
+
+  <script>
+    const loadBtn = document.getElementById("loadBtn");
+    const list = document.getElementById("product-list");
+    const chartCanvas = document.getElementById("chartCanvas");
+    let chart;
+
+    loadBtn.addEventListener("click", async () => {
+      list.innerHTML = "กำลังโหลดข้อมูล...";
+      const response = await fetch('https://fakestoreapi.com/products');
+      const data = await response.json();
+
+      // แสดงสินค้า
+      list.innerHTML = "";
+      data.forEach(p => {
+        const card = document.createElement("div");
+        card.className = "product-card";
+        card.innerHTML = `
+          <img src="${p.image}" alt="${p.title}">
+          <strong>${p.title}</strong>
+          <span>💰 ${p.price} USD</span>
+        `;
+        list.appendChild(card);
+      });
+
+      // จัดหมวดหมู่
+      const categoryCount = {};
+      data.forEach(p => {
+        categoryCount[p.category] = (categoryCount[p.category] || 0) + 1;
+      });
+
+      // ลบกราฟเดิม
+      if (chart) chart.destroy();
+
+      // วาดกราฟใหม่
+      chart = new Chart(chartCanvas, {
+        type: "pie",
+        data: {
+          labels: Object.keys(categoryCount),
+          datasets: [{
+            label: "จำนวนสินค้า",
+            data: Object.values(categoryCount),
+            backgroundColor: ['#ff6b6b', '#f9c74f', '#90be6d', '#4d908e'],
+            borderColor: '#fff',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                boxWidth: 20,
+                font: {
+                  size: 14
+                }
+              }
+            },
+            title: {
+              display: true,
+              text: '📊 จำนวนสินค้าต่อหมวดหมู่',
+              font: {
+                size: 18
+              }
+            }
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
